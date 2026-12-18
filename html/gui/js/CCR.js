@@ -1118,6 +1118,29 @@ CCR.xdmod.ui.FadeInWindow = Ext.extend(Ext.Window, { //experimental
     }
 });
 
+const SSOLogin = function () {
+    Ext.Ajax.request({
+        url: '/rest/auth/idpredirect',
+        method: 'GET',
+        params: {
+            returnTo: '/' + document.location.hash
+        },
+        success: function (response) {
+            document.location = Ext.decode('"' + response.responseText + '"');
+        },
+        failure: function (response, opts) {
+            var message = 'Please contact the XDMoD administrator.';
+            if (response.responseText) {
+                var decoded = Ext.decode(response.responseText);
+                if (decoded.message) {
+                    message = decoded.message + '<br />' + message;
+                }
+            }
+            Ext.Msg.alert('Error ' + response.status + ' ' + response.statusText, message);
+        }
+    });
+}
+
 CCR.xdmod.ui.actionLogin = function (config, animateTarget) {
     XDMoD.TrackEvent("Portal", "Sign In link clicked");
 
@@ -1126,26 +1149,7 @@ CCR.xdmod.ui.actionLogin = function (config, animateTarget) {
 
     // If we're using SSO and not using the login modal then start the auth process.
     if (CCR.xdmod.SSODirectLink) {
-        Ext.Ajax.request({
-            url: '/rest/auth/idpredirect',
-            method: 'GET',
-            params: {
-                returnTo: '/' + document.location.hash
-            },
-            success: function (response) {
-                document.location = Ext.decode('"' + response.responseText + '"');
-            },
-            failure: function (response, opts) {
-                var message = 'Please contact the XDMoD administrator.';
-                if (response.responseText) {
-                    var decoded = Ext.decode(response.responseText);
-                    if (decoded.message) {
-                        message = decoded.message + '<br />' + message;
-                    }
-                }
-                Ext.Msg.alert('Error ' + response.status + ' ' + response.statusText, message);
-            }
-        });
+        SSOLogin();
         return;
     }
 
@@ -1291,29 +1295,7 @@ CCR.xdmod.ui.actionLogin = function (config, animateTarget) {
             text: '<img src="' + CCR.xdmod.SSOLoginLink.icon + '" alt="Login here."></img>',
             anchor: '100%',
             id: 'SSOLoginLink',
-            handler: function () {
-                Ext.Ajax.request({
-                    url: '/rest/auth/idpredirect',
-                    method: 'GET',
-                    params: {
-                        returnTo: '/' + document.location.hash
-                    },
-                    success: function (response) {
-                        var destination = Ext.decode('"' + response.responseText + '"');
-                        document.location = destination;
-                    },
-                    failure: function (response, opts) {
-                        var message = 'Please contact the XDMoD administrator.';
-                        if (response.responseText) {
-                            var decoded = Ext.decode(response.responseText);
-                            if (decoded.message) {
-                                message = decoded.message + '<br />' + message;
-                            }
-                        }
-                        Ext.Msg.alert('Error ' + response.status + ' ' + response.statusText, message);
-                    }
-                });
-            }
+            handler: SSOLogin()
         }]
     }) : null;
 
